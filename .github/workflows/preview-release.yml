@@ -1,4 +1,4 @@
-name: Win64 Portable Preview Release
+name: Win64 Portable Release
 
 on:
   push:
@@ -23,7 +23,7 @@ concurrency:
 jobs:
   release:
     name: Validate, build, test, and publish Win64 Portable
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.repository == 'sebia1993/wlan-troubleshooter-ko'
     runs-on: windows-latest
     timeout-minutes: 150
     env:
@@ -69,12 +69,14 @@ jobs:
           if ($ProjectVersion -ne $ModuleVersion) {
               throw "Project and module versions do not match."
           }
-          if ($Tag -ne "v0.13.0-alpha.1" -or $Supply.wireshark.msi.sha256 -eq "DISCOVER") {
+          if ($Tag -ne "v0.13.0" -or $Tag -ne "v$ProjectVersion" -or $PrereleaseText -ne "false") {
+              throw "Expected stable v0.13.0 metadata."
+          }
+          if ($Supply.wireshark.msi.sha256 -eq "DISCOVER" -or $Supply.wireshark.source.sha256 -eq "DISCOVER") {
               throw "Portable release supply-chain metadata is not pinned."
           }
           "tag=$Tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "title=$Title" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          "prerelease=$($PrereleaseText.ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Install exact build-only Python packages
         shell: pwsh
@@ -111,44 +113,38 @@ jobs:
           "archive_size_bytes=$($Package.archive_size_bytes)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           Get-Content -LiteralPath $PackagePath
 
-      - name: Create or refresh GitHub prerelease
+      - name: Publish the verified stable package without replacing existing releases
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.metadata.outputs.tag }}
+          RELEASE_TITLE: ${{ steps.metadata.outputs.title }}
         run: |
-          $Tag = '${{ steps.metadata.outputs.tag }}'
-          $Title = '${{ steps.metadata.outputs.title }}'
-          $Assets = @(
-              '${{ steps.package.outputs.archive }}',
-              '${{ steps.package.outputs.archive_checksum }}',
-              '${{ steps.package.outputs.wireshark_source }}',
-              '${{ steps.package.outputs.wireshark_source_checksum }}',
-              '${{ steps.package.outputs.observed_supply_chain }}'
-          )
+          $Tag = $env:RELEASE_TAG
+          $ExistingTag = & git tag --list $Tag
+          if ($LASTEXITCODE -ne 0) { throw "Cannot verify existing tags." }
+          if ($ExistingTag) {
+              Write-Host "Keeping existing tag and assets for $Tag."
+              exit 0
+          }
 
-          & gh release view $Tag --repo $env:GITHUB_REPOSITORY *> $null
-          $Exists = $LASTEXITCODE -eq 0
-          if ($Exists) {
-              & gh release edit $Tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $Title --notes-file RELEASE_NOTES.md
-              if ($LASTEXITCODE -ne 0) { throw "Failed to update the existing release." }
-              & gh release upload $Tag @Assets --repo $env:GITHUB_REPOSITORY --clobber
-              if ($LASTEXITCODE -ne 0) { throw "Failed to refresh release assets." }
+          $Package = Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP "portable-release-output/package-output.json") -Raw | ConvertFrom-Json
+          if ($Package.release_tag -ne $Tag -or $Package.product_version -ne $Tag.Substring(1)) {
+              throw "Portable package version mismatch."
           }
-          else {
-              $Arguments = @(
-                  "release", "create", $Tag,
-                  "--repo", $env:GITHUB_REPOSITORY,
-                  "--target", $env:GITHUB_SHA,
-                  "--title", $Title,
-                  "--notes-file", "RELEASE_NOTES.md"
-              )
-              if ('${{ steps.metadata.outputs.prerelease }}' -eq 'true') {
-                  $Arguments += "--prerelease"
+          foreach ($File in @($Package.archive, $Package.wireshark_source)) {
+              $Hash = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
+              $Expected = "$Hash  $([IO.Path]::GetFileName($File))"
+              if ((Get-Content -LiteralPath "$File.sha256" -Raw).Trim() -ne $Expected) {
+                  throw "Checksum mismatch for release asset."
               }
-              $Arguments += $Assets
-              & gh @Arguments
-              if ($LASTEXITCODE -ne 0) { throw "Failed to create the Portable prerelease." }
           }
+          $Assets = @($Package.archive, $Package.archive_checksum, $Package.wireshark_source,
+                      $Package.wireshark_source_checksum, $Package.observed_supply_chain)
+          $Head = & gh api "repos/$env:GITHUB_REPOSITORY/commits/main" --jq .sha
+          if ($LASTEXITCODE -ne 0 -or $Head -ne $env:GITHUB_SHA) { throw "main moved or could not be verified." }
+          & gh release create $Tag @Assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $env:RELEASE_TITLE --notes-file RELEASE_NOTES.md --latest
+          if ($LASTEXITCODE -ne 0) { throw "Failed to create the stable Portable release." }
 
       - name: Publish release build summary
         shell: pwsh

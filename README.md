@@ -6,7 +6,7 @@ Windows 11에서 PCAP·PCAPNG를 외부로 보내지 않고 로컬에서 분석�
 
 ## 네트워크 엔지니어 포트폴리오 검토
 
-이 프로젝트는 **오프라인 PCAP 1차 분류와 패킷 근거 정리용 사전릴리스**입니다. 자동 근본 원인 확정이나 Wireshark 대체 도구로 제시하지 않습니다.
+**v0.13.0**은 로컬 PCAP을 1차 분류하고 판단 근거가 되는 프레임을 정리합니다. 최종 원인 확인에는 원본 캡처와 현장 정보가 필요합니다.
 
 | 검토할 역량 | 확인할 근거 |
 |---|---|
@@ -26,10 +26,10 @@ Windows 11에서 PCAP·PCAPNG를 외부로 보내지 않고 로컬에서 분석�
 
 ## 실행 방법
 
-`v0.13.0-alpha.1` 릴리스의 다음 파일을 사용합니다.
+[v0.13.0 정식 릴리스](https://github.com/sebia1993/wlan-troubleshooter-ko/releases/tag/v0.13.0)에서 다음 파일을 받습니다.
 
 ```text
-WlanTroubleshooterKO-v0.13.0-alpha.1-win64-portable.zip
+WlanTroubleshooterKO-v0.13.0-win64-portable.zip
 ```
 
 1. 같은 이름의 `.sha256` 파일과 ZIP의 SHA-256을 비교합니다.
@@ -260,7 +260,7 @@ TShark stderr 원문
 ## SHA-256 확인
 
 ```powershell
-Get-FileHash .\WlanTroubleshooterKO-v0.13.0-alpha.1-win64-portable.zip -Algorithm SHA256
+Get-FileHash .\WlanTroubleshooterKO-v0.13.0-win64-portable.zip -Algorithm SHA256
 ```
 
 릴리스의 같은 이름 `.sha256` 파일과 비교합니다. EXE에는 아직 상용 코드 서명 인증서가 없어 Windows에서 `알 수 없는 게시자` 경고가 표시될 수 있습니다.

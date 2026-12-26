@@ -1,19 +1,23 @@
-# v0.13.0-alpha.1 — PCAPNG 인터페이스 드롭 통계 프리뷰
+# v0.13.0 — 오프라인 PCAP 분석 및 TCP·DNS 판정 개선
 
-이번 릴리스는 기존 캡처 품질·Finding·단말 관찰·EAPOL 분석에 PCAPNG Interface Statistics Block(ISB) 분석을 추가합니다.
+Windows x64용 오프라인 PCAP·PCAPNG 분석 도구의 정식 릴리스입니다. 실제 현장 캡처의 오탐·미탐과 장비별 호환성은 별도 확인이 필요합니다.
+
+- 같은 TCP 스트림의 SYN, SYN+ACK, ACK 순서를 확인합니다. 반복 SYN+ACK만 있거나 마지막 ACK에 RST가 붙으면 연결 성공으로 처리하지 않습니다.
+- DNS 거래는 UDP·TCP 종류, 스트림 번호와 DNS ID가 일치할 때 연결합니다. 스트림이 없거나 모호하면 이벤트를 유지하고 거래 연결을 보류합니다.
+- 합성 입력으로 TCP·DNS 반례를 검증하며 원본 스트림 번호와 DNS 식별자를 결과에 추가하지 않습니다.
 
 PCAPNG에 기록된 수신·드롭 Counter를 로컬에서 직접 읽되, 실제 인터페이스 이름·설명·운영체제·캡처 애플리케이션·주석·절대 시각은 결과에 기록하지 않습니다.
 
 ## 사용 방법
 
-1. `WlanTroubleshooterKO-v0.13.0-alpha.1-win64-portable.zip`을 받습니다.
+1. `WlanTroubleshooterKO-v0.13.0-win64-portable.zip`을 받습니다.
 2. 같은 이름의 `.sha256` 파일과 ZIP SHA-256을 비교합니다.
 3. ZIP을 로컬 폴더에 완전히 압축 해제합니다.
 4. `WlanTroubleshooterKO.exe`를 실행하고 PCAP 또는 PCAPNG를 선택합니다.
 
 Python, Wireshark, 관리자 권한과 인터넷 연결은 필요하지 않습니다.
 
-## 새 기능
+## PCAPNG 통계 분석
 
 - PCAPNG Section Header Block의 섹션별 little/big-endian 처리
 - Interface Description Block 선언 순서에 따른 `IFACE-N`
@@ -165,8 +169,8 @@ root_cause_confirmed=false
 
 ## 릴리스 자산
 
-- `WlanTroubleshooterKO-v0.13.0-alpha.1-win64-portable.zip`
-- `WlanTroubleshooterKO-v0.13.0-alpha.1-win64-portable.zip.sha256`
+- `WlanTroubleshooterKO-v0.13.0-win64-portable.zip`
+- `WlanTroubleshooterKO-v0.13.0-win64-portable.zip.sha256`
 - `wireshark-4.6.8.tar.xz`
 - `wireshark-4.6.8.tar.xz.sha256`
 - `supply-chain-observed.json`

@@ -1,6 +1,6 @@
 [project]
 name = "wlan-troubleshooter-ko"
-version = "0.13.0a1"
+version = "0.13.0"
 description = "Windows 11용 완전 오프라인 한국어 무선 네트워크 PCAP 장애 분석기"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -28,6 +28,6 @@ phase = "4K"
 portable-python = "3.13"
 portable-pyinstaller = "6.22.2"
 portable-wireshark = "4.6.8"
-release-tag = "v0.13.0-alpha.1"
-release-title = "v0.13.0-alpha.1 — PCAPNG 인터페이스 드롭 통계 프리뷰"
-release-prerelease = true
+release-tag = "v0.13.0"
+release-title = "v0.13.0 — 오프라인 PCAP 분석 및 TCP·DNS 판정 개선"
+release-prerelease = false
