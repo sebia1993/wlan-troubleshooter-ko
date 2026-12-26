@@ -457,6 +457,19 @@ def _dhcp_events(
     return [_event(frame_number, relative_time_ms, "dhcp", event_type, label, outcome, code, alias, _detail_pairs(message_type=code))]
 
 
+def _dns_alias(row: Tuple[str, ...], positions: Dict[str, int],
+               aliases: _AliasRegistry) -> Optional[str]:
+    """Only correlate DNS when exactly one transport stream is known."""
+    identifier = _parse_uint(_value(row, positions, "dns_identifier"), "DNS ID")
+    udp = _parse_uint(_value(row, positions, "udp_stream"), "UDP 스트림")
+    tcp = _parse_uint(_value(row, positions, "tcp_stream"), "TCP 스트림")
+    if identifier is None or identifier > 0xFFFF or (udp is None) == (tcp is None):
+        return None
+    transport, stream = ("udp", udp) if udp is not None else ("tcp", tcp)
+    # The composite key stays in this capture. Only DNS-N enters the timeline.
+    return aliases.alias("dns", f"{transport}:{stream}:{identifier}")
+
+
 def _dns_events(
     row: Tuple[str, ...],
     positions: Dict[str, int],
@@ -469,7 +482,7 @@ def _dns_events(
         return []
     response = _parse_bool(_value(row, positions, "dns_is_response"), "DNS 응답 플래그")
     rcode = _parse_uint(_value(row, positions, "dns_response_code"), "DNS 응답 코드")
-    alias = aliases.alias("dns", _value(row, positions, "dns_identifier"))
+    alias = _dns_alias(row, positions, aliases)
     if response is False:
         return [_event(frame_number, relative_time_ms, "dns", "dns_query", "DNS 질의", correlation_alias=alias)]
     if response is True and rcode == 0:
