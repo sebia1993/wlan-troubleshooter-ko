@@ -99,6 +99,49 @@ class EventTimelineTests(unittest.TestCase):
     def stage(self, timeline, stage_id):
         return next(item for item in timeline.stages if item.stage_id == stage_id)
 
+    def test_dns_attempts_require_same_transport_stream_and_identifier(self):
+        from wlan_troubleshooter_ko.analysis.transaction_sessions import build_transaction_sessions
+
+        for first, second, complete in (
+            ({"udp_stream": 0}, {"udp_stream": 0}, True),
+            ({"udp_stream": 1}, {"udp_stream": 2}, False),
+            ({"tcp_stream": 7}, {"tcp_stream": 7}, True),
+            ({"tcp_stream": 7}, {"tcp_stream": 8}, False),
+            ({"udp_stream": 7}, {"tcp_stream": 7}, False),
+            ({}, {}, False),
+            ({"tcp_stream": 7, "udp_stream": 7}, {"udp_stream": 7}, False),
+            ({"udp_stream": 7}, {}, False),
+        ):
+            with self.subTest(first=first, second=second):
+                rows = []
+                for frame, stream in enumerate((first, second), 1):
+                    protocol = "tcp" if "tcp_stream" in stream else "udp"
+                    rows.append(self.row(frame, "eth:ip:" + protocol + ":dns",
+                                         dns_is_response=frame - 1, dns_identifier=49152,
+                                         dns_response_code=0, **stream))
+                timeline = build_event_timeline(self.output(rows), self.profile, expected_frames=2)
+                attempts = build_transaction_sessions(timeline).attempts
+                self.assertEqual(any(a.state == "complete" for a in attempts), complete)
+                self.assertNotIn("49152", json.dumps(timeline.to_dict()))
+
+    def test_dns_interleaved_streams_preserve_matching_attempts(self):
+        from wlan_troubleshooter_ko.analysis.transaction_sessions import build_transaction_sessions
+
+        rows = [
+            self.row(frame, "eth:ip:udp:dns", dns_is_response=int(frame > 2),
+                     dns_identifier="0x0007" if frame < 3 else "7",
+                     dns_response_code=0, udp_stream=stream)
+            for frame, stream in enumerate((23456, 34567, 34567, 23456), 1)
+        ]
+        timeline = build_event_timeline(self.output(rows), self.profile, expected_frames=4)
+        self.assertEqual([e.correlation_alias for e in timeline.events],
+                         ["DNS-1", "DNS-2", "DNS-2", "DNS-1"])
+        self.assertEqual([a.state for a in build_transaction_sessions(timeline).attempts],
+                         ["complete", "complete"])
+        serialized = json.dumps(timeline.to_dict())
+        for raw in ("23456", "34567", "0x0007"):
+            self.assertNotIn(raw, serialized)
+
     def test_wireless_authentication_and_network_events_are_normalized(self):
         rows = [
             self.row(1, "wlan", wlan_type_subtype="0x000b", wlan_auth_algorithm=0, wlan_auth_sequence=1, wlan_status_code=0),
@@ -118,8 +161,8 @@ class EventTimelineTests(unittest.TestCase):
             self.row(15, "eth:ip:udp:dhcp", dhcp_message_type=2, dhcp_transaction_id="0x01020304"),
             self.row(16, "eth:ip:udp:dhcp", dhcp_message_type=3, dhcp_transaction_id="0x01020304"),
             self.row(17, "eth:ip:udp:dhcp", dhcp_message_type=5, dhcp_transaction_id="0x01020304"),
-            self.row(18, "eth:ip:udp:dns", dns_is_response=0, dns_identifier="0x1234"),
-            self.row(19, "eth:ip:udp:dns", dns_is_response=1, dns_response_code=0, dns_identifier="0x1234"),
+            self.row(18, "eth:ip:udp:dns", dns_is_response=0, dns_identifier="0x1234", udp_stream=0),
+            self.row(19, "eth:ip:udp:dns", dns_is_response=1, dns_response_code=0, dns_identifier="0x1234", udp_stream=0),
             self.row(20, "eth:ip:tcp", tcp_syn=1, tcp_ack=0, tcp_stream=0),
             self.row(21, "eth:ip:tcp", tcp_syn=1, tcp_ack=1, tcp_stream=0),
             self.row(22, "eth:ip:tcp", tcp_reset=1, tcp_stream=1),

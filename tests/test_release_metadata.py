@@ -22,8 +22,9 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def test_project_module_and_release_versions_match(self):
         self.assertEqual(self.value("version"), wlan_troubleshooter_ko.__version__)
-        self.assertEqual(self.value("version"), "0.13.0a1")
-        self.assertEqual(self.value("release-tag"), "v0.13.0-alpha.1")
+        self.assertEqual(self.value("version"), "0.13.0")
+        self.assertEqual(self.value("release-tag"), "v0.13.0")
+        self.assertIn("release-prerelease = false", self.project.splitlines())
         self.assertEqual(self.value("phase"), "4K")
         self.assertEqual(self.value("ruleset-version"), "0.2.0")
         self.assertEqual(self.value("field-profile-version"), "0.6.0")

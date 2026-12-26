@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -14,14 +15,23 @@ class Phase4KPortableTests(unittest.TestCase):
     def test_release_metadata_is_exact(self):
         project = self.text("pyproject.toml")
         for value in (
-            'version = "0.13.0a1"',
+            'version = "0.13.0"',
             'phase = "4K"',
             'pcapng-interface-statistics-version = "1"',
-            'release-tag = "v0.13.0-alpha.1"',
+            'release-tag = "v0.13.0"',
         ):
             self.assertIn(value, project)
         release = self.text(".github/workflows/preview-release.yml")
-        self.assertIn('if ($Tag -ne "v0.13.0-alpha.1"', release)
+        self.assertIn('if ($Tag -ne "v0.13.0"', release)
+        self.assertNotIn("--clobber", release)
+        self.assertNotIn("gh release edit", release)
+        self.assertIn("--latest", release)
+        finalizer = self.text("tests/portable_build/finalize_portable.ps1")
+        pattern = re.search(r"\$ReleaseTag -notmatch '([^']+)'", finalizer)
+        self.assertIsNotNone(pattern)
+        self.assertRegex("v0.13.0", pattern.group(1))
+        self.assertRegex("v0.13.0-alpha.1", pattern.group(1))
+        self.assertNotRegex("v0.13.0/invalid", pattern.group(1))
 
     def test_workflows_require_pcapng_statistics_gate(self):
         for relative in (

@@ -2,9 +2,13 @@
 
 기준 문서: `CODEX_IMPLEMENTATION_PLAN.md`, `docs/PHASE_2A_PLAN.md`부터 `docs/PHASE_4K_PLAN.md`, `docs/adr/0004-analysis-scoped-device-pseudonyms.md`.
 
-## 현재 상태
+## v0.13.0 정식 배포 기준
 
-2026-09-08 공개 기본 브랜치 `60667ab`와 GitHub Actions·릴리스 목록 확인 기준입니다. 진행 중인 PR #19의 상태는 포함하지 않습니다. **기존 테스트 통과와 분석 정확도는 별개이며, [TCP·DNS 상관 반례](docs/PORTFOLIO_KO.md#알려진-상관-정확도-제한)가 확인되어 보완이 필요합니다.**
+TCP·DNS 상관 분석 회귀 시험을 포함합니다. [정식 릴리스](https://github.com/sebia1993/wlan-troubleshooter-ko/releases/tag/v0.13.0)의 ZIP과 해당 체크섬을 함께 확인합니다. 기존 사전릴리스의 파일과 검증 기록은 보존합니다.
+
+## 이전 검증 기록
+
+2026-09-08 공개 기본 브랜치 `60667ab`와 GitHub Actions·릴리스 목록 확인 기준입니다. 진행 중인 PR #19의 상태는 포함하지 않습니다. 이후 이 작업 브랜치에서 [TCP·DNS 합성 반례](docs/PORTFOLIO_KO.md#상관-정확도-회귀-검증)를 보완했습니다. 실제 캡처 대조와 Windows·Portable 검증 범위는 별도로 확인합니다.
 
 | 구분 | 상태 | 근거 |
 |---|---|---|
